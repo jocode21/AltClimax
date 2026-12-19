@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from cinematic_engine import (  # noqa: E402
     Shot,
+    _escape_filter_path,
     Storyboard,
     build_storyboard_prompt,
     extract_climax_context,
@@ -81,6 +82,20 @@ class TestPromptAndLocks(unittest.TestCase):
         prompt = image_prompt_for_shot(board.shots[0], board)
         self.assertIn("auburn hair", prompt)
         self.assertIn("cinematic film still", prompt)
+
+
+class TestWindowsPaths(unittest.TestCase):
+    def test_drive_colon_escaped_for_ffmpeg_filter(self):
+        # Regression: C:/Windows/Fonts/georgiab.ttf broke drawtext parsing
+        # on Windows because the drive colon read as an option separator.
+        self.assertEqual(
+            _escape_filter_path("C:/Windows/Fonts/georgiab.ttf"),
+            "C\\:/Windows/Fonts/georgiab.ttf",
+        )
+        self.assertEqual(
+            _escape_filter_path("C:\\Users\\joel\\subs.ass"),
+            "C\\:/Users/joel/subs.ass",
+        )
 
 
 class TestClimaxContext(unittest.TestCase):

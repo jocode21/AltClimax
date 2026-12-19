@@ -286,6 +286,16 @@ def _escape_drawtext(text: str) -> str:
             .replace("'", "\\'").replace("%", "\\%"))
 
 
+def _escape_filter_path(path: str) -> str:
+    """Escape a file path for use inside an FFmpeg filter argument.
+
+    Windows paths contain a drive colon (C:/Windows/Fonts/...) which
+    FFmpeg reads as an option separator unless it is escaped, even
+    inside quotes.
+    """
+    return path.replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
+
+
 def _camera_filter(camera: str, frames: int, width: int, height: int, fps: int) -> str:
     """Ken Burns camera move over a still image.
 
@@ -334,7 +344,7 @@ def _render_segment(
         # Title card: darken + blur the first shot behind the words.
         vf += ",boxblur=18:2,eq=brightness=-0.28"
         font = _find_font()
-        font_opt = f"fontfile='{font}':" if font else ""
+        font_opt = f"fontfile='{_escape_filter_path(font)}':" if font else ""
         vf += (f",drawtext={font_opt}text='{_escape_drawtext(title_text)}'"
                f":fontsize={int(height * 0.072)}:fontcolor=white"
                f":x=(w-text_w)/2:y=(h-text_h)/2-{int(height * 0.05)}"
@@ -528,7 +538,7 @@ def render_video(
         if burn_subtitles and cues:
             subs = tmpdir / "subs.ass"
             _write_subtitles(subs, cues, width, height)
-            subs_escaped = str(subs).replace("\\", "/").replace(":", "\\:")
+            subs_escaped = _escape_filter_path(str(subs))
             filters.append(f"[vjoin]subtitles='{subs_escaped}'[vout]")
         elif len(segments) > 1:
             filters.append("[vjoin]null[vout]")
